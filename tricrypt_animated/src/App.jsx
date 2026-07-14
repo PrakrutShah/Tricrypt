@@ -1,23 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Lock, Unlock, Download, ShieldCheck, Loader2, Upload, FileText, Image, X, CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Lock, Unlock, Download, ShieldCheck, Loader2, Upload, FileText, Image, X, CheckCircle, AlertCircle } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const AUTH_TOKEN = import.meta.env.VITE_AUTH_TOKEN || '';
-
-function isStrongPassword(pw) {
-  const reasons = [];
-  if (pw.length < 8) reasons.push('at least 8 characters');
-  if (!/[A-Z]/.test(pw)) reasons.push('an uppercase letter');
-  if (!/[a-z]/.test(pw)) reasons.push('a lowercase letter');
-  if (!/[0-9]/.test(pw)) reasons.push('a digit');
-  return reasons;
-}
-
-async function sha256(msg) {
-  const enc = new TextEncoder().encode(msg);
-  const buf = await crypto.subtle.digest('SHA-256', enc);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
 
 function authHeaders() {
   if (!AUTH_TOKEN) return {};
@@ -56,8 +41,6 @@ function EncodeInterface() {
   const [secret, setSecret] = useState(null);
   const [secretName, setSecretName] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [isDragging, setIsDragging] = useState({ cover: false, secret: false });
@@ -85,15 +68,14 @@ function EncodeInterface() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!cover || !secret || !password || password !== confirmPassword || pwReasons.length) return;
+    if (!cover || !secret || !password) return;
     setLoading(true);
     setResult(null);
 
-    const hashedPassword = await sha256(password);
     const formData = new FormData();
     formData.append('cover', cover);
     formData.append('secret', secret);
-    formData.append('password', hashedPassword);
+    formData.append('password', password);
 
     const headers = authHeaders();
     const opts = { method: 'POST', body: formData };
@@ -105,7 +87,7 @@ function EncodeInterface() {
       const url = URL.createObjectURL(blob);
       const filename = response.headers.get('X-Filename') || 'encoded_image.png';
       setResult({ success: true, url, filename });
-      setCover(null); setSecret(null); setSecretName(''); setPassword(''); setConfirmPassword('');
+      setCover(null); setSecret(null); setSecretName(''); setPassword('');
       if (coverPreview) { URL.revokeObjectURL(coverPreview); setCoverPreview(null); }
     } catch (err) {
       setResult({ success: false, error: err.message });
@@ -113,10 +95,6 @@ function EncodeInterface() {
       setLoading(false);
     }
   };
-
-  const pwReasons = isStrongPassword(password);
-  const passwordsValid = pwReasons.length === 0;
-  const passwordMatch = password === confirmPassword || confirmPassword === '';
 
   return (
     <form onSubmit={handleSubmit} className="form">
@@ -159,24 +137,13 @@ function EncodeInterface() {
 
       <div className="field">
         <label><Lock size={16} />Password</label>
-        <div className="pwGroup">
-          <div className="iw">
-            <input type={showPassword ? 'text' : 'password'} placeholder="Password (min 8 chars)" value={password}
-              onChange={(e) => setPassword(e.target.value)} className={password && !passwordsValid ? 'err' : ''} />
-            <button type="button" className="tp" onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
-          </div>
-          <div className="iw">
-            <input type={showPassword ? 'text' : 'password'} placeholder="Confirm password" value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)} className={confirmPassword && !passwordMatch ? 'err' : ''} />
-          </div>
-          {confirmPassword && !passwordMatch && <span className="fe">Passwords do not match</span>}
-          {password && pwReasons.length > 0 && <span className="fe">Include {pwReasons.join(', ')}</span>}
+        <div className="iw">
+          <input type="password" placeholder="Encryption password" value={password}
+            onChange={(e) => setPassword(e.target.value)} />
         </div>
       </div>
 
-      <button type="submit" className="btn" disabled={loading || !cover || !secret || !passwordsValid || !passwordMatch}>
+      <button type="submit" className="btn" disabled={loading || !cover || !secret || !password}>
         {loading ? <><Loader2 size={18} className="spin" /><span>Working...</span></> : <><Lock size={18} />Encode & Encrypt</>}
       </button>
 
@@ -200,7 +167,6 @@ function DecodeInterface() {
   const [encoded, setEncoded] = useState(null);
   const [encodedPreview, setEncodedPreview] = useState(null);
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -223,10 +189,9 @@ function DecodeInterface() {
     if (!encoded || !password) return;
     setLoading(true); setResult(null);
 
-    const hashedPassword = await sha256(password);
     const formData = new FormData();
     formData.append('encoded', encoded);
-    formData.append('password', hashedPassword);
+    formData.append('password', password);
 
     const headers = authHeaders();
     const opts = { method: 'POST', body: formData };
@@ -269,11 +234,8 @@ function DecodeInterface() {
       <div className="field">
         <label><Unlock size={16} />Password</label>
         <div className="iw">
-          <input type={showPassword ? 'text' : 'password'} placeholder="Encryption password" value={password}
+          <input type="password" placeholder="Encryption password" value={password}
             onChange={(e) => setPassword(e.target.value)} />
-          <button type="button" className="tp" onClick={() => setShowPassword(!showPassword)}>
-            {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
         </div>
       </div>
       <button type="submit" className="btn" disabled={loading || !encoded || !password}>
