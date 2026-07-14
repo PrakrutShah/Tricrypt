@@ -66,8 +66,8 @@ def encode_image_memory(cover_file, secret_bytes, password, output_format="PNG",
     block_size_slots = BLOCK_SIZE * 3
     num_blocks = (total_slots + block_size_slots - 1) // block_size_slots
 
-    header_slots = (SALT_SIZE + 8 + len(encrypted)) * 8
-    if header_slots > total_slots:
+    HEADER_BITS = (SALT_SIZE + 8) * 8
+    if len(payload_bits) > total_slots:
         raise Exception("Cover image too small for the secret data.")
 
     if num_blocks <= 1:
@@ -75,29 +75,31 @@ def encode_image_memory(cover_file, secret_bytes, password, output_format="PNG",
     else:
         emb_perm = _permuted_blocks(num_blocks, key)
 
-    bit_idx = 0
-    data_len = len(payload_bits)
+    def _embed_slot(slot, bit):
+        px = slot // 3
+        ch = slot % 3
+        r, g, b = pixels[px]
+        if ch == 0:
+            r = (r & ~1) | int(bit)
+        elif ch == 1:
+            g = (g & ~1) | int(bit)
+        else:
+            b = (b & ~1) | int(bit)
+        pixels[px] = (r, g, b)
 
-    block_start_bits = 0
-    for bi, block_id in enumerate(emb_perm):
-        if bit_idx >= data_len:
+    for slot in range(HEADER_BITS):
+        _embed_slot(slot, payload_bits[slot])
+
+    bit_idx = HEADER_BITS
+    for block_id in emb_perm:
+        if bit_idx >= len(payload_bits):
             break
         block_start = block_id * block_size_slots
         block_end = min(block_start + block_size_slots, total_slots)
-
         for slot in range(block_start, block_end):
-            if bit_idx >= data_len:
+            if bit_idx >= len(payload_bits):
                 break
-            px = slot // 3
-            ch = slot % 3
-            r, g, b = pixels[px]
-            if ch == 0:
-                r = (r & ~1) | int(payload_bits[bit_idx])
-            elif ch == 1:
-                g = (g & ~1) | int(payload_bits[bit_idx])
-            else:
-                b = (b & ~1) | int(payload_bits[bit_idx])
-            pixels[px] = (r, g, b)
+            _embed_slot(slot, payload_bits[bit_idx])
             bit_idx += 1
 
     save_format = output_format.upper()

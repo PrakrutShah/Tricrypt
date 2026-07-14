@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Lock, Unlock, Download, ShieldCheck, Loader2, Upload, FileText, Image, X, CheckCircle, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const AUTH_TOKEN = import.meta.env.VITE_AUTH_TOKEN || '';
+
+function isStrongPassword(pw) {
+  const reasons = [];
+  if (pw.length < 8) reasons.push('at least 8 characters');
+  if (!/[A-Z]/.test(pw)) reasons.push('an uppercase letter');
+  if (!/[a-z]/.test(pw)) reasons.push('a lowercase letter');
+  if (!/[0-9]/.test(pw)) reasons.push('a digit');
+  return reasons;
+}
 
 async function sha256(msg) {
   const enc = new TextEncoder().encode(msg);
@@ -26,7 +35,7 @@ function App() {
             <div className="logo-icon"><ShieldCheck size={28} /></div>
             <h1>TriCrypt</h1>
           </div>
-          <p className="desc">Hide any file inside an image using LSB steganography with PBKDF2 + AES-128 encryption.</p>
+          <p className="desc">Hide any file inside an image using LSB steganography with Argon2id + AES-256-GCM encryption.</p>
         </header>
         <div className="tabs">
           <button className={`tab ${activeTab === 'encode' ? 'active' : ''}`} onClick={() => setActiveTab('encode')}><Lock size={16} />Encode</button>
@@ -35,7 +44,7 @@ function App() {
         <div className="card">
           {activeTab === 'encode' ? <EncodeInterface /> : <DecodeInterface />}
         </div>
-        <footer className="footer">PBKDF2 + AES-128 &middot; LSB Steganography</footer>
+        <footer className="footer">Argon2id + AES-256-GCM &middot; Randomized LSB Steganography</footer>
       </main>
     </div>
   );
@@ -76,7 +85,8 @@ function EncodeInterface() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!cover || !secret || !password || password !== confirmPassword || password.length < 4) return;
+    const pwReasons = isStrongPassword(password);
+    if (!cover || !secret || !password || password !== confirmPassword || pwReasons.length) return;
     setLoading(true);
     setResult(null);
 
@@ -86,8 +96,11 @@ function EncodeInterface() {
     formData.append('secret', secret);
     formData.append('password', hashedPassword);
 
+    const headers = authHeaders();
+    const opts = { method: 'POST', body: formData };
+    if (Object.keys(headers).length) opts.headers = headers;
     try {
-      const response = await fetch(`${API_URL}/encode`, { method: 'POST', body: formData, headers: authHeaders() });
+      const response = await fetch(`${API_URL}/encode`, opts);
       if (!response.ok) throw new Error((await response.json().catch(() => ({ error: 'Encoding failed' }))).error);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
@@ -102,7 +115,8 @@ function EncodeInterface() {
     }
   };
 
-  const passwordsValid = password.length >= 4;
+  const pwReasons = isStrongPassword(password);
+  const passwordsValid = pwReasons.length === 0;
   const passwordMatch = password === confirmPassword || confirmPassword === '';
 
   return (
@@ -148,7 +162,7 @@ function EncodeInterface() {
         <label><Lock size={16} />Password</label>
         <div className="pwGroup">
           <div className="iw">
-            <input type={showPassword ? 'text' : 'password'} placeholder="Password (min 4 chars)" value={password}
+            <input type={showPassword ? 'text' : 'password'} placeholder="Password (min 8 chars)" value={password}
               onChange={(e) => setPassword(e.target.value)} className={password && !passwordsValid ? 'err' : ''} />
             <button type="button" className="tp" onClick={() => setShowPassword(!showPassword)}>
               {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -159,7 +173,7 @@ function EncodeInterface() {
               onChange={(e) => setConfirmPassword(e.target.value)} className={confirmPassword && !passwordMatch ? 'err' : ''} />
           </div>
           {confirmPassword && !passwordMatch && <span className="fe">Passwords do not match</span>}
-          {password && password.length < 4 && <span className="fe">Min 4 characters</span>}
+          {password && pwReasons.length > 0 && <span className="fe">Include {pwReasons.join(', ')}</span>}
         </div>
       </div>
 
@@ -215,8 +229,11 @@ function DecodeInterface() {
     formData.append('encoded', encoded);
     formData.append('password', hashedPassword);
 
+    const headers = authHeaders();
+    const opts = { method: 'POST', body: formData };
+    if (Object.keys(headers).length) opts.headers = headers;
     try {
-      const response = await fetch(`${API_URL}/decode`, { method: 'POST', body: formData, headers: authHeaders() });
+      const response = await fetch(`${API_URL}/decode`, opts);
       if (!response.ok) throw new Error((await response.json().catch(() => ({ error: 'Decoding failed' }))).error);
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);

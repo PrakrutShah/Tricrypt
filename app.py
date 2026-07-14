@@ -9,7 +9,7 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
-from tricrypt import encode_image_memory, decode_image_memory, is_strong_password
+from tricrypt import encode_image_memory, decode_image_memory
 
 load_dotenv()
 
@@ -111,10 +111,6 @@ def api_encode():
 
     if not password or not cover_file.filename:
         return jsonify({"error": "Missing required fields"}), 400
-
-    strong, reasons = is_strong_password(password)
-    if not strong:
-        return jsonify({"error": f"Weak password — include {', '.join(reasons)}"}), 400
 
     cover_data = cover_file.read()
     if not detect_image_type(cover_data):
