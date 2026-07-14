@@ -23,18 +23,6 @@ def _permuted_blocks(num_blocks, key):
     rng.shuffle(blocks)
     return blocks
 
-def is_strong_password(password):
-    reasons = []
-    if len(password) < 8:
-        reasons.append("at least 8 characters")
-    if not any(c.isupper() for c in password):
-        reasons.append("an uppercase letter")
-    if not any(c.islower() for c in password):
-        reasons.append("a lowercase letter")
-    if not any(c.isdigit() for c in password):
-        reasons.append("a digit")
-    return (len(reasons) == 0, reasons)
-
 def encode_image_memory(cover_file, secret_bytes, password, output_format="PNG", secret_filename="secret"):
     salt = os.urandom(SALT_SIZE)
     key = _derive_key(password, salt)

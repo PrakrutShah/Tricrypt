@@ -85,7 +85,6 @@ function EncodeInterface() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const pwReasons = isStrongPassword(password);
     if (!cover || !secret || !password || password !== confirmPassword || pwReasons.length) return;
     setLoading(true);
     setResult(null);
