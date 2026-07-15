@@ -113,8 +113,6 @@ label svg { color: var(--accent); }
 
 .fInfo svg { color: var(--accent); margin-bottom: 0; }
 
-.pwGroup { display: flex; flex-direction: column; gap: 10px; }
-
 .iw { position: relative; display: flex; align-items: center; }
 
 .iw input {
@@ -124,15 +122,6 @@ label svg { color: var(--accent); }
 }
 
 .iw input:focus { border-color: var(--accent); }
-
-.iw input.err { border-color: var(--err); }
-
-.tp {
-  position: absolute; right: 10px; background: none; border: none;
-  color: var(--text2); cursor: pointer; display: flex; padding: 4px;
-}
-
-.fe { font-size: 11px; color: var(--err); }
 
 .btn {
   display: flex; align-items: center; justify-content: center; gap: 8px;

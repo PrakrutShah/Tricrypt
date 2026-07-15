@@ -12,8 +12,8 @@ FN_SIZE = 64
 COVER_HASH_SIZE = 32
 BLOCK_SIZE = 64
 
-def _derive_key(password, salt, context=b"enc"):
-    data = context + password.encode("utf-8")
+def _derive_key(password, salt):
+    data = b"enc" + password.encode("utf-8")
     return hash_secret_raw(data, salt, ARGON2_TIME_COST, ARGON2_MEMORY_COST, ARGON2_PARALLELISM, 32, Type.ID, version=19)
 
 def _permuted_blocks(num_blocks, key):
