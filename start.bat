@@ -2,17 +2,12 @@
 title TriCrypt
 cd /d %~dp0
 echo ====================================
-echo       Starting TriCrypt
+echo       TriCrypt - Offline Mode
 echo ====================================
 echo.
-if "%1"=="prod" (
-    echo [*] Production mode: using Waitress
-    start "TriCrypt Backend" cmd /k "waitress-serve --port=%PORT% app:app"
-) else (
-    start "TriCrypt Backend" cmd /k "python app.py"
-)
-timeout /t 3 /nobreak >nul
-start "TriCrypt Frontend" cmd /k "cd tricrypt_animated && npm run dev"
+echo [*] Starting frontend (no server needed)
+cd tricrypt_animated
+start "TriCrypt Frontend" cmd /k "npm run dev"
 timeout /t 3 /nobreak >nul
 echo.
 echo   Open in Browser: http://localhost:5173

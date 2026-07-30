@@ -1,4 +1,4 @@
-import os, io, ssl, random, time, datetime
+import os, io, ssl, datetime
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -100,8 +100,6 @@ def index():
 @app.route("/api/encode", methods=["POST"])
 @limiter.limit("10 per minute")
 def api_encode():
-    time.sleep(random.uniform(0.1, 0.5))
-
     if "cover" not in request.files or "secret" not in request.files:
         return jsonify({"error": "Missing cover image or secret file"}), 400
 
@@ -131,8 +129,6 @@ def api_encode():
 @app.route("/api/decode", methods=["POST"])
 @limiter.limit("10 per minute")
 def api_decode():
-    time.sleep(random.uniform(0.1, 0.5))
-
     if "encoded" not in request.files:
         return jsonify({"error": "Missing encoded image"}), 400
 
